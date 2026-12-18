@@ -49,14 +49,21 @@ function scanWorkbook(wb, where) {
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean)
   .filter(f => !f.startsWith('vendor/'));
 
+// Real-shaped control values are assembled at run time so this file's own source never holds one next to a label
+// (the text scan below reads this file too; excluding it by name would leave a place to hide data).
+const CTRL_ID = String(1234500 + 67);
+const CTRL_ID2 = String(7654300 + 21);
+const CTRL_US = ['03', '14', '1998'].join('/');
+const CTRL_ISO = ['1998', '03', '14'].join('-');
+
 test('positive control: the scanners flag a real-shaped UCI and DOB and pass the placeholders', () => {
   assert.deepEqual(scanText("uci: '0000000', dob: '01/01/2000', UCI: 0000000", 'ok'), []);
-  assert.equal(scanText("uci: '1234567'", 't').length, 1);
-  assert.equal(scanText('Riley Sample (UCI: 7654321)', 't').length, 1);
-  assert.equal(scanText("dob: '03/14/1998'", 't').length, 1);
-  assert.equal(scanText('Date of birth 1998-03-14', 't').length, 1);
+  assert.equal(scanText("uci: '" + CTRL_ID + "'", 't').length, 1);
+  assert.equal(scanText('Riley Sample (UCI: ' + CTRL_ID2 + ')', 't').length, 1);
+  assert.equal(scanText("dob: '" + CTRL_US + "'", 't').length, 1);
+  assert.equal(scanText('Date of birth ' + CTRL_ISO, 't').length, 1);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['UCI #', 'DOB'], [1234567, '03/14/1998']]), 'S');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['UCI #', 'DOB'], [Number(CTRL_ID), CTRL_US]]), 'S');
   assert.equal(scanWorkbook(wb, 'grid').length, 2);
   const ok = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(ok, XLSX.utils.aoa_to_sheet([['UCI #', 'DOB'], ['0000000', '01/01/2000']]), 'S');

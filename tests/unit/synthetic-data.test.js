@@ -47,7 +47,7 @@ function scanWorkbook(wb, where) {
 }
 
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean)
-  .filter(f => !f.startsWith('vendor/'));
+  .filter(f => f !== 'vendor/xlsx.full.min.js'); // the minified library only; the rest of vendor/ is scanned
 
 // Real-shaped control values are assembled at run time so this file's own source never holds one next to a label
 // (the text scan below reads this file too; excluding it by name would leave a place to hide data).
